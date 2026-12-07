@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dilay – Pembiş Motion</title>
+<meta name="claude:search" content="Komik pembe bir çizgi film karakteri olan Dilay'ın sıçrayan, dans eden, göz kırpan animasyonu. Karaktere tıklayınca zıplar, konuşma balonları ve kalpler çıkar. Pastel pembe, sevimli motion graphics tarzı.">
+<style>
+  :root{--bg1:#ffd6ec;--bg2:#ffb3d9;--pink:#ff7ab8;--deep:#e0408f}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;overflow:hidden;font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif}
+  body{background:radial-gradient(circle at 50% 30%,var(--bg1),var(--bg2));display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+  #stage{position:relative;width:min(100vw,100vh*.83);height:min(100vh,100vw*1.2);margin-top:50px;max-width:720px;max-height:720px}
+  svg{width:100%;height:100%;overflow:visible;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .title{position:fixed;top:14px;left:0;right:0;text-align:center;font-size:clamp(28px,6vw,52px);font-weight:900;color:#fff;letter-spacing:2px;
+    text-shadow:0 4px 0 var(--deep),0 8px 18px rgba(224,64,143,.45);pointer-events:none}
+  .title span{display:inline-block;animation:wave 1.4s ease-in-out infinite}
+  @keyframes wave{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(5deg)}}
+  .hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 2px 6px rgba(224,64,143,.6);pointer-events:none}
+  .bubble{position:absolute;background:#fff;color:var(--deep);font-weight:900;padding:10px 16px;border-radius:22px;font-size:clamp(14px,3vw,22px);
+    box-shadow:0 6px 0 var(--deep);pointer-events:none;white-space:nowrap;opacity:0;transform:scale(.3) rotate(-8deg);transition:all .35s cubic-bezier(.3,1.8,.5,1)}
+  .bubble.show{opacity:1;transform:scale(1) rotate(-3deg)}
+  .bubble:after{content:"";position:absolute;left:30px;bottom:-12px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+  .float{position:absolute;pointer-events:none;font-size:28px;animation:rise 2.4s ease-out forwards}
+  @keyframes rise{0%{transform:translateY(0) scale(.3) rotate(0);opacity:1}100%{transform:translateY(-260px) scale(1.4) rotate(40deg);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.title span{animation:none}}
+</style>
+</head>
+<body>
+<div class="title" id="title"></div>
+<div id="stage">
+<svg id="svg" viewBox="0 -120 600 720">
+  <defs>
+    <radialGradient id="body" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffc2e0"/><stop offset=".6" stop-color="#ff7ab8"/><stop offset="1" stop-color="#e84a9a"/></radialGradient>
+    <clipPath id="cL"><ellipse cx="248" cy="330" rx="30" ry="36"/></clipPath><clipPath id="cR"><ellipse cx="352" cy="330" rx="30" ry="36"/></clipPath>
+    <radialGradient id="cheek"><stop offset="0" stop-color="#ff3d8e" stop-opacity=".75"/><stop offset="1" stop-color="#ff3d8e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- ground shadow -->
+  <ellipse id="shadow" cx="300" cy="545" rx="130" ry="18" fill="#c2297a" opacity=".25"/>
+  <g id="bg"></g>
+  <!-- character: origin at feet center (300,540) -->
+  <g id="char">
+    <g id="squash">
+      <!-- legs -->
+      <g id="legL"><ellipse cx="248" cy="530" rx="34" ry="20" fill="#e84a9a"/></g>
+      <g id="legR"><ellipse cx="352" cy="530" rx="34" ry="20" fill="#e84a9a"/></g>
+      <!-- arms -->
+      <g id="armL" style="transform-origin:190px 360px"><ellipse cx="160" cy="385" rx="26" ry="46" fill="#ff7ab8" transform="rotate(25 160 385)"/><circle cx="143" cy="428" r="24" fill="#ffc2e0"/></g>
+      <g id="armR" style="transform-origin:410px 360px"><ellipse cx="440" cy="385" rx="26" ry="46" fill="#ff7ab8" transform="rotate(-25 440 385)"/><circle cx="457" cy="428" r="24" fill="#ffc2e0"/></g>
+      <!-- body -->
+      <path d="M300 200 C420 200 470 300 460 410 C452 500 390 535 300 535 C210 535 148 500 140 410 C130 300 180 200 300 200Z" fill="url(#body)"/>
+      <ellipse cx="225" cy="270" rx="34" ry="52" fill="#fff" opacity=".28" transform="rotate(28 225 270)"/>
+      <!-- hair tufts -->
+      <g id="hair" style="transform-origin:300px 205px">
+        <path d="M300 208 C270 150 330 140 310 100 C350 140 335 170 322 208Z" fill="#e84a9a"/>
+        <path d="M268 214 C225 180 250 150 218 130 C268 135 288 170 290 212Z" fill="#ff5aa8"/>
+      </g>
+      <!-- bow -->
+      <g id="bow" style="transform-origin:372px 232px">
+        <path d="M372 232 L428 196 L428 268Z" fill="#fff"/><path d="M372 232 L320 196 L320 268Z" fill="#fff"/>
+        <path d="M372 232 L418 205 L418 259Z" fill="#ffe3f1"/>
+        <circle cx="372" cy="232" r="13" fill="#e0408f"/>
+      </g>
+      <!-- face -->
+      <g id="face">
+        <ellipse cx="220" cy="388" rx="38" ry="24" fill="url(#cheek)"/>
+        <ellipse cx="380" cy="388" rx="38" ry="24" fill="url(#cheek)"/>
+        <g id="eyes">
+          <g id="eyeL"><ellipse cx="248" cy="330" rx="30" ry="36" fill="#fff"/><circle id="pupL" cx="248" cy="334" r="19" fill="#3a1030"/><circle cx="256" cy="324" r="7" fill="#fff"/><circle cx="241" cy="344" r="3.5" fill="#fff"/></g>
+          <g id="eyeR"><ellipse cx="352" cy="330" rx="30" ry="36" fill="#fff"/><circle id="pupR" cx="352" cy="334" r="19" fill="#3a1030"/><circle cx="360" cy="324" r="7" fill="#fff"/><circle cx="345" cy="344" r="3.5" fill="#fff"/></g>
+          <rect id="lidL" clip-path="url(#cL)" x="216" y="294" width="64" height="0" fill="#ff7ab8"/>
+          <rect id="lidR" clip-path="url(#cR)" x="320" y="294" width="64" height="0" fill="#ff7ab8"/>
+        </g>
+        <g id="brows" stroke="#b02a73" stroke-width="7" stroke-linecap="round" fill="none">
+          <path id="browL" d="M222 285 Q248 272 274 285"/><path id="browR" d="M326 285 Q352 272 378 285"/>
+        </g>
+        <path id="mouth" d="M268 396 Q300 430 332 396 Q300 402 268 396Z" fill="#8a1050" stroke="#8a1050" stroke-width="5" stroke-linejoin="round"/>
+        <ellipse id="tongue" cx="300" cy="410" rx="12" ry="6" fill="#ff9ac8"/>
+      </g>
+    </g>
+  </g>
+  <g id="fx"></g>
+</svg>
+<div class="bubble" id="bubble"></div>
+</div>
+<div class="hint">Dilay'a dokun! 💖</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const svg=$('svg'),stage=$('stage'),bubble=$('bubble'),fx=$('fx'),bg=$('bg');
+const NS='http://www.w3.org/2000/svg';
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// Title
+$('title').innerHTML=[...'DİLAY'].map((c,i)=>`<span style="animation-delay:${i*.12}s">${c}</span>`).join('');
+
+// Background floating blobs/hearts
+const bgItems=[];
+for(let i=0;i<14;i++){
+  const t=document.createElementNS(NS,'text');
+  t.textContent=['💗','✨','🎀','🌸','💖','⭐'][i%6];
+  const it={el:t,x:Math.random()*600,y:Math.random()*600,s:16+Math.random()*26,v:.2+Math.random()*.6,ph:Math.random()*6};
+  t.setAttribute('font-size',it.s);t.setAttribute('opacity',.55);
+  bg.appendChild(t);bgItems.push(it);
+}
+
+// Physics state
+const S={y:0,vy:0,rot:0,vrot:0,sx:1,sy:1,vsx:0,vsy:0,x:0,mode:'idle',t:0,lookX:0,lookY:0,mouth:0,tmouth:0,blink:0,nextBlink:1.5,armWave:0,combo:0};
+const G=2600; // px/s^2
+function jump(power=1){
+  if(S.y<-5)return;
+  S.vy=-880*power; S.vsy=-2.4; S.vsx=2.4; S.vrot=(Math.random()<.5?-1:1)*160;
+  S.tmouth=1;
+}
+const lines=['Heyyy! 💕','Pembişlik bende!','Bi daha zıpla!','Kıkırdıyorum hihi','Bu bow çok şık 🎀','Pembe = hayat','Beni gıdıklama!','Aaa bi dakika!','Wiiiii!','Kahve değil şeker ver 🍭','Dilay modu: AÇIK'];
+let li=0,bTimer=0;
+function say(msg){
+  bubble.textContent=msg||lines[li++%lines.length];
+  const r=svg.getBoundingClientRect();
+  bubble.style.left=(r.width*.52)+'px';bubble.style.top=(r.height*.06)+'px';
+  bubble.classList.add('show');clearTimeout(bTimer);bTimer=setTimeout(()=>bubble.classList.remove('show'),1900);
+}
+function burst(n=6){
+  const em=['💖','💗','✨','🌸','🎀','💕'];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');d.className='float';d.textContent=em[Math.random()*em.length|0];
+    d.style.left=(30+Math.random()*40)+'%';d.style.top=(35+Math.random()*30)+'%';
+    d.style.animationDelay=(i*.07)+'s';
+    stage.appendChild(d);setTimeout(()=>d.remove(),2800);
+  }
+}
+function poke(){
+  S.combo++;jump(1+Math.min(S.combo,4)*.12);say();burst(7);
+  clearTimeout(poke.t);poke.t=setTimeout(()=>S.combo=0,1500);
+}
+svg.addEventListener('pointerdown',poke);
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();poke();}});
+addEventListener('pointermove',e=>{
+  const r=svg.getBoundingClientRect();
+  S.lookX=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width/2)));
+  S.lookY=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height*.5))/(r.height/2)));
+});
+
+// Auto behaviour: dance beats
+let beat=0,last=performance.now(),acc=0,auto=0;
+const spring=(x,v,target,k,d,dt)=>{const a=-k*(x-target)-d*v;v+=a*dt;x+=v*dt;return[x,v];};
+
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;S.t+=dt;
+  // auto jumps every ~1.6s in a rhythm
+  auto+=dt;
+  if(auto>1.7&&S.y>=-1){auto=0;jump(.75+Math.random()*.4);if(Math.random()<.45)say();if(Math.random()<.5)burst(3);}
+  // vertical physics
+  S.vy+=G*dt;S.y+=S.vy*dt;
+  if(S.y>0){ // landing: squash!
+    const impact=Math.min(1,S.vy/900);
+    S.y=0;S.vy=0;S.vsy=impact*-4.5*-1*-1; // compress velocity
+    S.vsy=impact*6;S.vsx=-impact*6; S.vrot*=.3;
+  }
+  // spring squash/stretch
+  [S.sy,S.vsy]=spring(S.sy,S.vsy,S.y<-2?1+Math.min(.18,-S.vy/5000)*(S.vy<0?1:-1):1,260,14,dt);
+  [S.sx,S.vsx]=spring(S.sx,S.vsx,S.y<-2?1-(Math.min(.12,Math.abs(S.vy)/6000)):1,260,14,dt);
+  // rotation settles + idle sway
+  const sway=Math.sin(S.t*3.2)*(S.y>=-2?3:0);
+  [S.rot,S.vrot]=spring(S.rot,S.vrot,sway,90,9,dt);
+  S.rot+=S.vrot*dt*0.2;
+
+  // blink
+  S.nextBlink-=dt;
+  if(S.nextBlink<0){S.blink=1;S.nextBlink=1.2+Math.random()*2.5;}
+  if(S.blink>0)S.blink=Math.max(0,S.blink-dt*7);
+  const lid=Math.sin(Math.min(1,S.blink)*Math.PI)*72;
+  $('lidL').setAttribute('height',lid);$('lidR').setAttribute('height',lid);
+
+  // pupils look at cursor / wander
+  const wx=S.lookX*7+Math.sin(S.t*.9)*2,wy=S.lookY*6;
+  $('pupL').setAttribute('cx',248+wx);$('pupL').setAttribute('cy',334+wy);
+  $('pupR').setAttribute('cx',352+wx);$('pupR').setAttribute('cy',334+wy);
+
+  // mouth: open wider when airborne/talking
+  S.tmouth=S.y<-20?1:(bubble.classList.contains('show')?.5+.5*Math.abs(Math.sin(S.t*14)):0.15);
+  S.mouth+=(S.tmouth-S.mouth)*Math.min(1,dt*14);
+  const m=S.mouth;
+  $('mouth').setAttribute('d',`M266 394 Q300 ${402+m*52} 334 394 Q300 ${400+m*6} 266 394Z`);
+  $('tongue').setAttribute('cy',408+m*16);$('tongue').setAttribute('ry',m*10+1);$('tongue').setAttribute('opacity',m>.15?1:0);
+
+  // brows bounce
+  const bo=(S.y<-20?-10:0)+Math.sin(S.t*6)*2;
+  $('browL').setAttribute('d',`M222 ${285+bo} Q248 ${272+bo} 274 ${285+bo}`);
+  $('browR').setAttribute('d',`M326 ${285+bo} Q352 ${272+bo} 378 ${285+bo}`);
+
+  // arms: flail in air, wave when idle
+  const air=S.y<-10;
+  const aL=air?-60-Math.sin(S.t*30)*12:Math.sin(S.t*5)*18+10;
+  const aR=air?60+Math.sin(S.t*30+1)*12:-(Math.sin(S.t*5+1.4)*18)-10-(Math.sin(S.t*2.5)>.6?55:0);
+  $('armL').style.transform=`rotate(${aL}deg)`;$('armR').style.transform=`rotate(${aR}deg)`;
+
+  // hair & bow jiggle (lag)
+  $('hair').style.transform=`rotate(${Math.sin(S.t*8)*6-S.vy*.012}deg)`;
+  $('bow').style.transform=`rotate(${Math.sin(S.t*5+.5)*8+S.vy*.008}deg) scale(${1+Math.sin(S.t*6)*.04})`;
+
+  // feet wiggle
+  $('legL').style.transform=`translateY(${air?-12:Math.max(0,Math.sin(S.t*6))*-6}px)`;
+  $('legR').style.transform=`translateY(${air?-12:Math.max(0,-Math.sin(S.t*6))*-6}px)`;
+
+  // apply body transform from feet origin (300,540)
+  $('char').setAttribute('transform',`translate(${300+S.x},${540+S.y}) rotate(${S.rot}) scale(${S.sx},${S.sy}) translate(-300,-540)`);
+  const h=Math.min(1,-S.y/300);
+  $('shadow').setAttribute('rx',130*(1-h*.45)*S.sx);$('shadow').setAttribute('opacity',.25*(1-h*.6));
+
+  // background drift
+  for(const b of bgItems){
+    b.y-=b.v*60*dt;if(b.y<-40){b.y=640;b.x=Math.random()*600;}
+    b.el.setAttribute('x',b.x+Math.sin(S.t+b.ph)*18);b.el.setAttribute('y',b.y);
+  }
+  if(!reduce)requestAnimationFrame(frame);
+}
+requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
+setTimeout(()=>say('Merhaba, ben Dilay! 💖'),500);
+})();
+</script>
+</body>
+</html>
