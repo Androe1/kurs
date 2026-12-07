@@ -4,11 +4,11 @@ Görüntü (skia) ve ses (numpy ile sentezlenen çığlık) tamamen kodla üreti
 
 Akış (saniye):
   0.0  Pembiş canavar aşağıdan yavaşça yükselir, şüpheli şüpheli etrafa bakar
-  1.3  Nefes çeker: şişer, geriye yaslanır (anticipation)
-  1.5  "Dİİİ..." diye bağırmaya başlar; ekran sarsılır, şok dalgası, harfler patlar
-  2.3  "...LAAAAY!" - ağzı ekran kadar açılır, vücut gerilir, hız çizgileri
-  3.5  Çığlık biter, canavar sendeler, kalpler saçılır
-  4.3  Göz kırpar, dilini çıkarır; 4.85'ten sonra kararır
+  1.0  Nefes çeker: şişer, geriye yaslanır (anticipation)
+  1.3  "GEL AR-TIK" diye bağırır; ekran sarsılır, her hecede yazı patlar
+  2.4  "Dİ-LAAAAY!" - ağzı ekran kadar açılır, vücut gerilir, hız çizgileri
+  3.9  Çığlık biter, canavar sendeler, kalpler saçılır
+  4.4  Göz kırpar, dilini çıkarır; 4.85'ten sonra kararır
 
 Kullanım:  python dilay_canavar.py            -> output/dilay_canavar.mp4
            python dilay_canavar.py --still 2.6
@@ -71,20 +71,38 @@ def paint(c, a=1.0, style=None, width=0.0):
 
 # ---------------------------------------------------------------- zamanlama
 
-def scream(t):
-    """0..1 çığlık şiddeti (ağız açıklığı için)."""
-    if t < 1.5 or t > 3.5:
+# (başlangıç, bitiş, ünlü, f0 başı, f0 sonu, ağız açıklığı)
+SYL = [
+    (1.30, 1.62, "e", 300, 400, 0.60),   # GEL
+    (1.68, 1.96, "a", 400, 440, 0.85),   # AR
+    (1.98, 2.26, "i", 440, 380, 0.50),   # TIK
+    (2.42, 2.74, "i", 470, 540, 0.55),   # Dİ
+    (2.80, 3.90, "a", 560, 500, 1.00),   # LAAAY
+]
+SCREAM_T0, SCREAM_T1 = SYL[0][0], SYL[-1][1]
+
+
+def _raw_scream(t):
+    if t < SCREAM_T0 or t > SCREAM_T1:
         return 0.0
-    if t < 2.3:  # "Dİİİ" - orta açık, titrek
-        return 0.55 + 0.1 * math.sin(t * 40)
-    open_ = 0.75 + 0.25 * ease_out(prog(t, 2.3, 2.55))
-    return open_ * (1 - ease_io(prog(t, 3.2, 3.5))) + 0.03 * math.sin(t * 50)
+    for t0, t1, _, _, _, lvl in SYL:
+        if t0 <= t <= t1:
+            k = prog(t, t0, t0 + 0.08)
+            if t1 == SCREAM_T1:  # uzun LAAAY: yavaşça kapanır
+                return lvl * k * (1 - ease_io(prog(t, 3.55, t1)) * 0.95) + 0.03 * math.sin(t * 50)
+            return lvl * k + 0.04 * math.sin(t * 45)
+    return 0.12  # heceler arası
+
+
+def scream(t):
+    """0..1 çığlık şiddeti (ağız açıklığı için), hafifçe yumuşatılmış."""
+    return sum(_raw_scream(t - d * 0.012) for d in range(5)) / 5
 
 
 def shake_amount(t):
-    if 1.5 <= t < 3.5:
-        return 1.0 if t > 2.3 else 0.5
-    return max(0.0, 1 - (t - 3.5) * 2.5) * 0.4 if 3.5 <= t < 3.9 else 0.0
+    if SCREAM_T0 <= t < SCREAM_T1:
+        return 1.0 if t > 2.8 else 0.55
+    return max(0.0, 1 - (t - SCREAM_T1) * 2.5) * 0.4 if t < SCREAM_T1 + 0.4 else 0.0
 
 
 # ---------------------------------------------------------------- çizim
@@ -138,14 +156,14 @@ def draw_monster(c, t):
     rise = 1 - ease_out(prog(t, 0.0, 0.9))             # aşağıdan yükselir
     y_off = rise * 520
     bob = math.sin(t * 5) * 6 * (1 - sc)
-    inhale = ease_io(prog(t, 1.15, 1.45)) * (1 - prog(t, 1.5, 1.56))
-    lean = -7 * inhale + (4 * math.sin(t * 60) * sc) + (math.sin(t * 7) * 6 * prog(t, 3.5, 4.2) * (1 - prog(t, 4.2, 4.4)))
+    inhale = ease_io(prog(t, 1.0, 1.28)) * (1 - prog(t, 1.3, 1.36))
+    lean = -7 * inhale + (4 * math.sin(t * 60) * sc) + (math.sin(t * 7) * 6 * prog(t, 3.9, 4.3) * (1 - prog(t, 4.3, 4.5)))
     stretch = 1 + 0.17 * sc + 0.12 * inhale
     squash = 1 - 0.10 * sc - 0.05 * inhale
-    if 1.5 <= t < 1.62:  # hızlı sıçrama
+    if 1.3 <= t < 1.42:  # hızlı sıçrama
         stretch += 0.08
     # sonrası: sendeleme
-    after = prog(t, 3.5, 3.9)
+    after = prog(t, 3.9, 4.3)
     squash += 0.06 * math.sin(after * math.pi * 3) * (1 - after)
 
     cx, cy = DW / 2, 690 + y_off + bob
@@ -230,7 +248,7 @@ def draw_monster(c, t):
         c.drawCircle(ex + lx + jx, ey + 8 + jy, pr, paint(DARK))
         c.drawCircle(ex + lx + jx + 11, ey - 4 + jy, pr * 0.3, paint((1, 1, 1)))
         # kaşlar: şüpheli -> öfkeli -> mutlu
-        ang = 14 if t < 1.3 else (-4 if t < 3.5 else -12)
+        ang = 14 if t < 1.3 else (-4 if t < 3.9 else -12)
         brow = skia.Path()
         by = ey - er * 1.25 - 25 * sc
         brow.moveTo(ex - s * 70, by + s * ang * -1.2 + 0)
@@ -271,45 +289,47 @@ def draw_monster(c, t):
     c.restore()
 
 
+# (yazı, punto, taban y, harf zamanları)
+TEXT_LINES = [
+    ("GEL ARTIK", 150, 190, [1.30, 1.38, 1.46, None, 1.68, 1.76, 1.98, 2.06, 2.14]),
+    ("DİLAY", 235, 415, [2.42, 2.54, 2.80, 2.88, 2.97]),
+]
+
+
 def draw_text(c, t):
-    letters = "DİLAY"
-    times = [1.55, 1.8, 2.3, 2.45, 2.6]
-    font = skia.Font(FONT, 290)
-    widths = [font.measureText(ch) for ch in letters]
-    gap = 8
-    total = sum(widths) + gap * 4
-    x = (DW - total) / 2
-    base_y = 285
     sc = scream(t)
-    for i, ch in enumerate(letters):
-        ts = times[i]
-        if t < ts:
-            x += widths[i] + gap
-            continue
-        k = back_out(prog(t, ts, ts + 0.28), 3.0)
-        # çığlıkla nabız
-        pulse = 1 + 0.07 * sc * math.sin(t * 22 + i)
-        jit_x = math.sin(t * 55 + i * 2) * 7 * sc
-        jit_y = math.cos(t * 47 + i * 3) * 7 * sc
-        float_y = math.sin(t * 6 + i * 0.8) * 10 * prog(t, 3.5, 3.9)
-        fall = 0
-        s = k * pulse
-        # son harf A: bağırdıkça uzar
-        stretch_y = 1 + (0.25 * ease_out(prog(t, 2.6, 3.3)) if i >= 2 else 0)
-        c.save()
-        c.translate(x + widths[i] / 2 + jit_x, base_y + jit_y + float_y + fall)
-        c.rotate((i - 2) * 4 * sc + math.sin(t * 9 + i) * 2)
-        c.scale(s, s * stretch_y)
-        tx = -widths[i] / 2
-        c.drawString(ch, tx + 10, 12, font, paint((0.55, 0.08, 0.38)))     # gölge
-        c.drawString(ch, tx, 0, font, paint((0.8, 0.12, 0.5), 1, "stroke", 34))   # kenar
-        c.drawString(ch, tx, 0, font, paint((1, 1, 1)))
-        c.restore()
-        x += widths[i] + gap
+    for li, (txt, size, base_y, times) in enumerate(TEXT_LINES):
+        font = skia.Font(FONT, size)
+        widths = [font.measureText(ch) if ch != " " else size * 0.3 for ch in txt]
+        gap = 6
+        x = (DW - (sum(widths) + gap * (len(txt) - 1))) / 2
+        for i, ch in enumerate(txt):
+            w = widths[i]
+            ts = times[i]
+            if ch == " " or t < ts:
+                x += w + gap
+                continue
+            k = back_out(prog(t, ts, ts + 0.26), 3.0)
+            pulse = 1 + 0.07 * sc * math.sin(t * 22 + i)
+            jit_x = math.sin(t * 55 + i * 2) * 7 * sc
+            jit_y = math.cos(t * 47 + i * 3) * 7 * sc
+            float_y = math.sin(t * 6 + i * 0.8) * 10 * prog(t, 3.9, 4.3)
+            s_ = k * pulse
+            stretch_y = 1 + (0.22 * ease_out(prog(t, 2.8, 3.5)) if (li == 1 and i >= 2) else 0)
+            c.save()
+            c.translate(x + w / 2 + jit_x, base_y + jit_y + float_y)
+            c.rotate((i - len(txt) / 2) * 2.5 * sc + math.sin(t * 9 + i) * 2)
+            c.scale(s_, s_ * stretch_y)
+            tx = -w / 2
+            c.drawString(ch, tx + 8, 10, font, paint((0.55, 0.08, 0.38)))
+            c.drawString(ch, tx, 0, font, paint((0.8, 0.12, 0.5), 1, "stroke", size * 0.11))
+            c.drawString(ch, tx, 0, font, paint((1, 1, 1)))
+            c.restore()
+            x += w + gap
 
 
 def draw_rings(c, t):
-    for t0, strength in ((1.5, 0.7), (2.3, 1.0)):
+    for t0, strength in ((1.3, 0.7), (2.8, 1.0)):
         d = t - t0
         if 0 <= d < 0.7:
             k = ease_out(d / 0.7)
@@ -319,10 +339,10 @@ def draw_rings(c, t):
 
 
 def draw_hearts(c, t):
-    if t < 3.4:
+    if t < 3.9:
         return
     for i in range(18):
-        t0 = 3.4 + i * 0.045
+        t0 = 3.9 + i * 0.04
         d = t - t0
         if d < 0:
             continue
@@ -350,13 +370,13 @@ def draw_frame(surface, t):
     zoom = 1 + 0.04 * scream(t)
     c.scale(zoom, zoom)
     c.translate(-DW / 2, -DH / 2)
-    draw_background(c, t, scream(t) if t > 2.3 else 0.0)
+    draw_background(c, t, scream(t) if t > 2.8 else 0.0)
     draw_monster(c, t)
     draw_rings(c, t)
     draw_text(c, t)
     draw_hearts(c, t)
     # flaş
-    for tf in (1.5, 2.3):
+    for tf in (1.3, 2.8):
         d = t - tf
         if 0 <= d < 0.12:
             c.drawRect(skia.Rect.MakeXYWH(-100, -100, DW + 200, DH + 200), paint((1, 1, 1), 0.7 * (1 - d / 0.12)))
@@ -389,20 +409,17 @@ def synth_audio():
         e[i0:i1] = seg
         return e
 
-    # --- çığlık: harmonik kaynak + formant zarfı
-    voice_t0, voice_t1 = 1.5, 3.5
-    # f0 eğrisi: "Dİİİ" 330 Hz -> 520 Hz, "LAAAY" 420 -> 640 -> düşüş
-    f0 = np.interp(t, [1.5, 1.7, 2.25, 2.35, 2.6, 3.1, 3.5],
-                   [330, 420, 520, 420, 560, 660, 480])
-    f0 *= 1 + 0.03 * np.sin(2 * np.pi * 7 * t) + 0.012 * rng.standard_normal(n).cumsum() / 200
+    # --- çığlık: harmonik kaynak + formant zarfı, hece hece (e - a - i - i - a)
+    t_keys, f0_keys, vowels = [], [], []
+    for t0, t1, v, fa, fb, lvl in SYL:
+        t_keys += [t0, t1 - 0.02]
+        f0_keys += [fa, fb]
+        vowels += [v, v]
+    f0 = np.interp(t, t_keys, f0_keys)
+    f0 *= 1 + 0.03 * np.sin(2 * np.pi * 7 * t)
+    f0 = f0 * (1 + 0.012 * np.cumsum(rng.standard_normal(n)) / 400)
     phase = 2 * np.pi * np.cumsum(f0) / SR
-    # formantlar zamanla i -> a -> e
-    def lerp_form(k):
-        keys = [(1.5, "i"), (2.25, "i"), (2.45, "a"), (3.2, "a"), (3.5, "e")]
-        ts = [kk[0] for kk in keys]
-        vals = [vowel_formants(kk[1])[k] for kk in keys]
-        return np.interp(t, ts, vals)
-    F = [lerp_form(0), lerp_form(1), lerp_form(2)]
+    F = [np.interp(t, t_keys, [vowel_formants(v)[k] for v in vowels]) for k in range(3)]
     voice = np.zeros(n)
     for h in range(1, 41):
         fh = f0 * h
@@ -411,28 +428,37 @@ def synth_audio():
             amp += g * np.exp(-0.5 * ((fh - fk) / bw) ** 2)
         amp += 0.02 / h
         voice += amp * np.sin(h * phase) * (1 / math.sqrt(h) if h > 1 else 1)
-    voice += 0.25 * rng.standard_normal(n) * (np.abs(voice) / (np.abs(voice).max() + 1e-9))  # nefesli
+    voice += 0.25 * rng.standard_normal(n) * (np.abs(voice) / (np.abs(voice).max() + 1e-9))
     voice = np.tanh(voice / (np.abs(voice).max() + 1e-9) * 3.2)  # bağırma bozulması
-    loud = env(voice_t0, voice_t1, 0.04, 0.25)
-    loud *= 0.7 + 0.3 * np.interp(t, [1.5, 2.3, 2.6, 3.2, 3.5], [0.6, 0.8, 1.0, 1.0, 0.4])
+    loud = np.zeros(n)
+    for t0, t1, v, fa, fb, lvl in SYL:
+        last = t1 == SCREAM_T1
+        loud += env(t0, t1, 0.02, 0.35 if last else 0.05) * (0.85 + 0.15 * lvl)
     out += voice * loud * 0.55
+    # ünsüzler: G, R, T, D, L için kısa gürültü patlamaları
+    for tt, kind in ((1.30, "g"), (1.66, "r"), (1.97, "t"), (2.40, "d"), (2.78, "l")):
+        d = np.clip(t - tt, 0, None)
+        burst = rng.standard_normal(n) * np.exp(-d * (60 if kind in "gtd" else 30)) * (t >= tt)
+        if kind in "tdg":
+            burst = np.convolve(burst, np.ones(3) / 3, "same")
+        out += burst * 0.22
 
     # nefes çekme
     breath = rng.standard_normal(n)
     breath = np.convolve(breath, np.ones(12) / 12, "same")
-    out += breath * env(1.15, 1.48, 0.25, 0.04) * 0.18
+    out += breath * env(0.95, 1.28, 0.25, 0.04) * 0.18
 
     # vuruş / bas + şok dalgası
-    for t0, g in ((1.5, 0.7), (2.3, 1.0)):
+    for t0, g in ((1.3, 0.6), (2.8, 1.0)):
         d = np.clip(t - t0, 0, None)
         m = (t >= t0).astype(float)
         out += np.sin(2 * np.pi * (45 + 90 * np.exp(-d * 14)) * d) * np.exp(-d * 6) * m * g * 0.9
         out += rng.standard_normal(n) * np.exp(-d * 18) * m * g * 0.25
 
     # çığlık sonrası "boing" ve kalpler için pırıltı
-    d = np.clip(t - 3.55, 0, None)
-    out += np.sin(2 * np.pi * (180 + 160 * np.exp(-d * 9) * np.sin(d * 30)) * d) * np.exp(-d * 4) * (t >= 3.55) * 0.25
-    for i, tt in enumerate((3.7, 3.82, 3.94, 4.06)):
+    d = np.clip(t - 3.95, 0, None)
+    out += np.sin(2 * np.pi * (180 + 160 * np.exp(-d * 9) * np.sin(d * 30)) * d) * np.exp(-d * 4) * (t >= 3.95) * 0.25
+    for i, tt in enumerate((4.05, 4.15, 4.25, 4.35)):
         d = np.clip(t - tt, 0, None)
         out += np.sin(2 * np.pi * (880 * 1.26 ** i) * d) * np.exp(-d * 9) * (t >= tt) * 0.12
     # pop (dil çıkarma)
